@@ -1,0 +1,16 @@
+---
+- type: replace
+  path: /instance_groups/name=nats/vm_type
+  value: t3a.small
+
+- type: replace
+  path: /instance_groups/name=diego-cell/vm_type
+  value: t3a.medium
+
+- type: replace
+  path: /instance_groups/name=log-cache/vm_type
+  value: t3a.small
+
+- type: replace
+  path: /instance_groups/name=singleton-blobstore/vm_type
+  value: t3a.small

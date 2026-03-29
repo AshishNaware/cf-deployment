@@ -1,0 +1,52 @@
+# Example BOSH runtime config: colocate a pre-start script on the Diego cell to install NVIDIA
+# host drivers. cf-deployment itself contains NO NVIDIA driver job or release—this is operator-owned.
+#
+# Apply (named config keeps bosh-deployment's dns runtime config separate):
+#   bosh upload-release https://bosh.io/d/github.com/cloudfoundry/os-conf-release?v=23.0.0 \
+#     --sha1 d20772d8ce6e781ceb13cac7df5950bfa4330ba1
+#   bosh update-runtime-config --name=gpu-drivers iaas-support/aws/runtime-config-diego-cell-gpu.example.yml
+#
+# Caveats:
+# - Proprietary drivers + DKMS must match the stemcell kernel; stemcell upgrades can break installs.
+# - Some driver installs need a full reboot; BOSH job lifecycle may not be enough—validate on your IaaS.
+# - Exposing the GPU to app containers still requires Diego/Garden configuration outside this file.
+# - If include.instance_groups is unsupported on your director, use the alternative include.jobs block below.
+#
+---
+releases:
+- name: os-conf
+  version: "23.0.0"
+  url: https://bosh.io/d/github.com/cloudfoundry/os-conf-release?v=23.0.0
+  sha1: d20772d8ce6e781ceb13cac7df5950bfa4330ba1
+
+addons:
+- name: diego-cell-gpu-driver-bootstrap
+  jobs:
+  - name: pre-start-script
+    release: os-conf
+    properties:
+      script: |
+        #!/bin/bash
+        set -euo pipefail
+        export DEBIAN_FRONTEND=noninteractive
+        if command -v nvidia-smi >/dev/null 2>&1; then
+          exit 0
+        fi
+        apt-get update
+        # Replace with packages validated for your GPU (e.g. M60 on g3s vs T4 on g4dn) and Jammy kernel:
+        # apt-get install -y "linux-headers-$(uname -r)"
+        # apt-get install -y nvidia-driver-535-server
+        echo "gpu runtime-config: edit script and set concrete nvidia packages; exiting without failure for first deploy"
+        exit 0
+  include:
+    deployments:
+    - cf
+    instance_groups:
+    - diego-cell
+# Alternative include if instance_groups is not accepted (standard cf-deployment: rep+diego only on cells):
+#  include:
+#    deployments:
+#    - cf
+#    jobs:
+#    - name: rep
+#      release: diego

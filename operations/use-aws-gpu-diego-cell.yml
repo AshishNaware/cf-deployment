@@ -1,0 +1,21 @@
+# Targets the diego-cell instance group at an AWS GPU instance type via cloud-config vm_type.
+#
+# Prerequisites:
+# - Apply operations/scale-to-one-az.yml first if you want a single diego-cell (one GPU VM).
+# - Merge iaas-support/aws/gpu-diego-cell-cloud-config-snippet.yml (or equivalent) into your
+#   BOSH cloud config so vm_type "diego-cell-gpu" exists (g4dn.xlarge). root_disk.size must be
+#   MiB on AWS (e.g. 51200 = 50 GiB), not a bare "50" (that becomes ~1 GiB and fails snapshots).
+# - Apply this ops file AFTER any other ops that set diego-cell vm_type (e.g. cost-optimize)
+#   so the GPU vm_type wins.
+#
+# NVIDIA drivers: cf-deployment does not ship a driver install job. Options:
+# - iaas-support/aws/runtime-config-diego-cell-gpu.example.yml (os-conf pre-start on diego-cell), or
+# - A private BOSH release, custom stemcell, or other automation you maintain.
+# Ubuntu stemcells from bosh.io do not include proprietary NVIDIA kernel modules by default.
+#
+# Exposing GPUs to application containers also requires Diego/Garden/container runtime settings
+# beyond this repository; plan that separately.
+---
+- type: replace
+  path: /instance_groups/name=diego-cell/vm_type
+  value: diego-cell-gpu

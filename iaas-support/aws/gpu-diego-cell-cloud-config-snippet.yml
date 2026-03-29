@@ -1,0 +1,16 @@
+# Example fragment for AWS: merge into cloud config, then bosh update-cloud-config ...
+# Pair with operations/use-aws-gpu-diego-cell.yml.
+#
+# GPU for default CF Linux Diego cells (amd64 bosh-aws Jammy stemcell):
+# - Do NOT use g5g.* here: those are Graviton (ARM); they do not match the standard amd64 stemcell.
+# - g4dn.xlarge: smallest G4dn (1x NVIDIA T4); common default for x86 GPU on AWS.
+# - For a possibly cheaper legacy x86+NVIDIA option where still sold, you could try g3s.xlarge (M60)
+#   instead—confirm regional availability and driver support.
+# - Spot + smaller non-GPU VMs elsewhere often dominate cost savings.
+vm_types:
+- name: diego-cell-gpu
+  cloud_properties:
+    instance_type: g4dn.xlarge
+    root_disk:
+      size: 51200
+      type: gp3
